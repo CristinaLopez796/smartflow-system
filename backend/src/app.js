@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const healthRoutes = require('./routes/health.routes');
 const meRoutes = require('./routes/me.routes');
+const rolesRoutes = require('./routes/roles.routes');
 const { noEncontrado, manejarErrores } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -15,6 +16,7 @@ app.use(morgan('dev'));
 
 app.use('/api/v1', healthRoutes);
 app.use('/api/v1', meRoutes);
+app.use('/api/v1', rolesRoutes);
 
 app.use(noEncontrado);
 app.use(manejarErrores);
