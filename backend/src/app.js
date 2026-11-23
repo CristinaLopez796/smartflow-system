@@ -1,4 +1,4 @@
-const express = require('express');
+const clientesRoutes = require('./routes/clientes.routes');const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -17,6 +17,7 @@ app.use(morgan('dev'));
 app.use('/api/v1', healthRoutes);
 app.use('/api/v1', meRoutes);
 app.use('/api/v1', rolesRoutes);
+app.use('/api/v1', clientesRoutes);
 
 app.use(noEncontrado);
 app.use(manejarErrores);
