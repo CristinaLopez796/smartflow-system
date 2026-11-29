@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { MODULOS, MODULOS_POR_ROL } from '../config/modulos';
 import ClientesScreen from './ClientesScreen';
 import ProductosScreen from './ProductosScreen';
-import InventarioScreen from './InventarioSreen';
+import InventarioScreen from './InventarioScreen';
 
 // Cada rol tiene su panel
 const PANELES = {
