@@ -1,7 +1,7 @@
 // Módulos del sistema. "listo" indica si ya tiene pantalla construida.
 export const MODULOS = {
   clientes: { titulo: 'Clientes', listo: true },
-  productos: { titulo: 'Productos', listo: false },
+  productos: { titulo: 'Productos', listo: true },
   inventario: { titulo: 'Inventario', listo: false },
   pedidos: { titulo: 'Pedidos', listo: false },
   facturas: { titulo: 'Facturas', listo: false },

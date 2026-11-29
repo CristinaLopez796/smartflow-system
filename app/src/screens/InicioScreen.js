@@ -3,6 +3,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-n
 import { useAuth } from '../auth/AuthContext';
 import { MODULOS, MODULOS_POR_ROL } from '../config/modulos';
 import ClientesScreen from './ClientesScreen';
+import ProductosScreen from './ProductosScreen';
 
 // Cada rol tiene su panel
 const PANELES = {
@@ -13,9 +14,10 @@ const PANELES = {
   cliente: 'Portal del cliente',
 };
 
-// Pantallas ya construidas. Aquí iremos agregando las demás.
+// Pantallas ya construidas. 
 const PANTALLAS = {
   clientes: ClientesScreen,
+   productos: ProductosScreen,
 };
 
 export default function InicioScreen() {

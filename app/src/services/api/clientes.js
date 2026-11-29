@@ -1,9 +1,9 @@
 import { supabase } from '../supabase';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import { API_URL } from '../../config/api';
 
 // Hace la petición a la API mandando el token de la sesión actual
-async function peticion(ruta, opciones = {}) {
+export async function peticion(ruta, opciones = {}) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
 

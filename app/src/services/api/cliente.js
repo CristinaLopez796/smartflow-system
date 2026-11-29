@@ -1,4 +1,4 @@
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import { API_URL } from '../../config/api';
 
 export async function obtenerMe(token) {
   const resp = await fetch(`${API_URL}/me`, {
