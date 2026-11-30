@@ -3,7 +3,7 @@ export const MODULOS = {
   clientes: { titulo: 'Clientes', listo: true },
   productos: { titulo: 'Productos', listo: true },
   inventario: { titulo: 'Inventario', listo: true },
-  pedidos: { titulo: 'Pedidos', listo: false },
+  pedidos: { titulo: 'Pedidos', listo: true },
   facturas: { titulo: 'Facturas', listo: false },
   usuarios: { titulo: 'Usuarios', listo: false },
 };
