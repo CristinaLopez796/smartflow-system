@@ -1,3 +1,4 @@
+const pedidosRoutes = require('./routes/pedidos.routes');
 const inventarioRoutes = require('./routes/inventario.routes');
 const productosRoutes = require('./routes/productos.routes');
 const clientesRoutes = require('./routes/clientes.routes');const express = require('express');
@@ -22,6 +23,7 @@ app.use('/api/v1', rolesRoutes);
 app.use('/api/v1', clientesRoutes);
 app.use('/api/v1', productosRoutes);
 app.use('/api/v1', inventarioRoutes);
+app.use('/api/v1', pedidosRoutes);
 
 app.use(noEncontrado);
 app.use(manejarErrores);
