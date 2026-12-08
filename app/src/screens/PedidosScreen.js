@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { listarPedidos, obtenerPedido, confirmarPedido, cancelarPedido } from '../services/api/pedidos';
+import PedidoFormulario from './PedidoFormulario';
 
 const FILTROS = ['todos', 'pendiente', 'confirmado', 'facturado', 'entregado', 'cancelado'];
 const COLOR = {
@@ -23,6 +24,8 @@ export default function PedidosScreen() {
   const [pedidos, setPedidos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
+  const [creando, setCreando] = useState(false);
+  const [avisoCrear, setAvisoCrear] = useState('');
 
   const [abierto, setAbierto] = useState(null);     // id del pedido expandido
   const [detalle, setDetalle] = useState(null);
@@ -83,9 +86,24 @@ export default function PedidosScreen() {
   const puedeCancelar = (p) =>
     puedeGestionar && (p.estado === 'pendiente' || (p.estado === 'confirmado' && esAdmin));
 
+  if (creando) {
+    return (
+      <PedidoFormulario
+        onCerrar={() => setCreando(false)}
+        onCreado={(p) => { setCreando(false); setAvisoCrear(`Pedido ${p.numero} creado.`); cargar(filtro); }}
+      />
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
       <Text style={s.titulo}>Pedidos</Text>
+      {!!avisoCrear && <Text style={s.ok}>{avisoCrear}</Text>}
+      {puedeGestionar && (
+        <Pressable style={s.btn} onPress={() => { setAvisoCrear(''); setCreando(true); }}>
+          <Text style={s.btnTxt}>+ Nuevo pedido</Text>
+        </Pressable>
+      )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={s.fila}>

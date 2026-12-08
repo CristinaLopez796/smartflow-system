@@ -10,3 +10,6 @@ export const confirmarPedido = (id) =>
 
 export const cancelarPedido = (id) =>
   peticion(`/pedidos/${id}/cancelar`, { metodo: 'POST' });
+
+export const crearPedido = (datos) =>
+  peticion('/pedidos', { metodo: 'POST', cuerpo: datos });
