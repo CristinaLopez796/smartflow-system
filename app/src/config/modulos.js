@@ -4,7 +4,7 @@ export const MODULOS = {
   productos: { titulo: 'Productos', listo: true },
   inventario: { titulo: 'Inventario', listo: true },
   pedidos: { titulo: 'Pedidos', listo: true },
-  facturas: { titulo: 'Facturas', listo: false },
+  facturas: { titulo: 'Facturas', listo: true },
   usuarios: { titulo: 'Usuarios', listo: false },
 };
 

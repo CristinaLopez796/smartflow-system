@@ -5,6 +5,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { listarPedidos, obtenerPedido, confirmarPedido, cancelarPedido } from '../services/api/pedidos';
 import PedidoFormulario from './PedidoFormulario';
+import { emitirFactura } from '../services/api/facturas';
 
 const FILTROS = ['todos', 'pendiente', 'confirmado', 'facturado', 'entregado', 'cancelado'];
 const COLOR = {
@@ -19,6 +20,8 @@ export default function PedidosScreen() {
   const { usuario } = useAuth();
   const puedeGestionar = ['administrador', 'vendedor'].includes(usuario.rol);
   const esAdmin = usuario.rol === 'administrador';
+
+  const puedeFacturar = ['administrador', 'facturacion'].includes(usuario.rol);
 
   const [filtro, setFiltro] = useState('todos');
   const [pedidos, setPedidos] = useState([]);
@@ -81,6 +84,20 @@ export default function PedidosScreen() {
       setAccionando(false);
     }
   };
+
+  const emitir = async () => {
+  setAccionando(true); setErrorAccion(''); setAviso('');
+  try {
+    const f = await emitirFactura(detalle.id);
+    setDetalle(await obtenerPedido(detalle.id));
+    setAviso(`Factura ${f.numero} emitida.`);
+    cargar(filtro);
+  } catch (e) {
+    setErrorAccion(e.message);
+  } finally {
+    setAccionando(false);
+  }
+};
 
   const puedeConfirmar = (p) => puedeGestionar && p.estado === 'pendiente';
   const puedeCancelar = (p) =>
@@ -151,6 +168,11 @@ export default function PedidosScreen() {
                   <View style={s.filaEntre}><Text style={s.nombre}>Total</Text><Text style={s.nombre}>{dinero(detalle.total)}</Text></View>
                   {!!detalle.notas && <Text style={s.dato}>Notas: {detalle.notas}</Text>}
 
+{puedeFacturar && detalle.estado === 'confirmado' && (
+  <Pressable style={[s.btn, accionando && s.btnOff]} disabled={accionando} onPress={emitir}>
+    <Text style={s.btnTxt}>Emitir factura</Text>
+  </Pressable>
+)}
                   <View style={s.fila}>
                     {puedeConfirmar(detalle) && (
                       <Pressable style={[s.btn, accionando && s.btnOff]} disabled={accionando} onPress={() => ejecutar('confirmar')}>
