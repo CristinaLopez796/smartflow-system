@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { obtenerDashboard } from '../services/api/dashboard';
+import { colores, espacio, radio, sombra, tipo, TONOS } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Aviso from '../components/Aviso';
+import Insignia from '../components/Insignia';
+import FondoFlow from '../components/FondoFlow';
 
 const dinero = (n) => 'L ' + Number(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 const ETIQUETAS = { pendiente: 'Pendientes', confirmado: 'Confirmados', facturado: 'Facturados', cancelado: 'Cancelados' };
-const COLORES = { pendiente: '#f59e0b', confirmado: '#2563eb', facturado: '#16a34a', cancelado: '#dc2626' };
+const COLORES = { pendiente: TONOS.advertencia, confirmado: TONOS.info, facturado: TONOS.morado, cancelado: TONOS.peligro };
 
 export default function DashboardScreen() {
   const [datos, setDatos] = useState(null);
@@ -28,69 +35,88 @@ export default function DashboardScreen() {
   const dias = datos?.ventas.ultimos7Dias || [];
   const maximo = Math.max(1, ...dias.map((d) => d.total));
 
+  // Solo presentación: fecha de hoy para el subtítulo
+  const hoyTexto = new Date().toLocaleDateString('es-HN', { weekday: 'long', day: 'numeric', month: 'long' });
+
   return (
     <ScrollView contentContainerStyle={estilos.contenedor}>
-      <View style={estilos.fila}>
-        <Text style={estilos.titulo}>Resumen del negocio</Text>
-        <Pressable style={estilos.boton} onPress={cargar}>
-          <Text style={estilos.botonTexto}>Actualizar</Text>
-        </Pressable>
-      </View>
+      <CabeceraPantalla rotulo="Panel" titulo="Resumen del negocio" subtitulo={hoyTexto}>
+        <Boton titulo="Actualizar" variante="secundario" onPress={cargar} cargando={cargando} />
+      </CabeceraPantalla>
 
-      {cargando && !datos ? <ActivityIndicator style={{ marginTop: 24 }} /> : null}
-      {error ? <Text style={estilos.error}>{error}</Text> : null}
+      {cargando && !datos ? <ActivityIndicator color={colores.primario} size="large" style={{ marginTop: 24 }} /> : null}
+      {error ? <Aviso tono="peligro">{error}</Aviso> : null}
 
       {datos ? (
         <>
           <View style={estilos.fila}>
-            <View style={estilos.tarjeta}>
-              <Text style={estilos.etiqueta}>Ventas de hoy</Text>
-              <Text style={estilos.valor}>{dinero(datos.ventas.hoy)}</Text>
+            <View style={[estilos.kpi, estilos.kpiDestacado]}>
+              <FondoFlow escala={0.75} />
+              <Text style={[estilos.etiqueta, estilos.etiquetaClara]}>Ventas de hoy</Text>
+              <Text style={[estilos.valor, estilos.valorClaro]}>{dinero(datos.ventas.hoy)}</Text>
+              <View style={estilos.kpiBarra} />
             </View>
-            <View style={estilos.tarjeta}>
+            <View style={estilos.kpi}>
               <Text style={estilos.etiqueta}>Ventas del mes</Text>
               <Text style={estilos.valor}>{dinero(datos.ventas.mes)}</Text>
+              <View style={[estilos.kpiBarra, { backgroundColor: colores.primario }]} />
             </View>
           </View>
 
-          <View style={estilos.caja}>
+          <Tarjeta>
             <Text style={estilos.subtitulo}>Ventas de los últimos 7 días</Text>
             <View style={estilos.grafica}>
-              {dias.map((d) => (
-                <View key={d.fecha} style={estilos.columna}>
-                  <Text style={estilos.montoBarra}>{d.total > 0 ? Math.round(d.total) : ''}</Text>
-                  <View style={[estilos.barra, { height: Math.max(3, (d.total / maximo) * 120) }]} />
-                  <Text style={estilos.diaBarra}>{d.fecha.slice(8, 10)}/{d.fecha.slice(5, 7)}</Text>
-                </View>
-              ))}
+              <View style={estilos.guias}>
+                <View style={estilos.guia} />
+                <View style={estilos.guia} />
+                <View style={estilos.guia} />
+              </View>
+              {dias.map((d, i) => {
+                const esHoy = i === dias.length - 1;
+                return (
+                  <View key={d.fecha} style={estilos.columna}>
+                    <Text style={[estilos.montoBarra, esHoy && estilos.montoHoy]}>{d.total > 0 ? Math.round(d.total) : ''}</Text>
+                    <View style={[estilos.barra, esHoy && estilos.barraHoy, { height: Math.max(3, (d.total / maximo) * 120) }]} />
+                    <Text style={[estilos.diaBarra, esHoy && estilos.diaHoy]}>{d.fecha.slice(8, 10)}/{d.fecha.slice(5, 7)}</Text>
+                  </View>
+                );
+              })}
             </View>
-          </View>
+          </Tarjeta>
 
-          <View style={estilos.caja}>
+          <Tarjeta>
             <Text style={estilos.subtitulo}>Pedidos por estado</Text>
-            <View style={estilos.fila}>
+            <View style={estilos.filaEstados}>
               {Object.keys(ETIQUETAS).map((e) => (
-                <View key={e} style={[estilos.estado, { borderColor: COLORES[e] }]}>
-                  <Text style={[estilos.estadoNumero, { color: COLORES[e] }]}>{datos.pedidosPorEstado[e] || 0}</Text>
-                  <Text style={estilos.estadoTexto}>{ETIQUETAS[e]}</Text>
+                <View key={e} style={[estilos.estado, { backgroundColor: COLORES[e].fondo }]}>
+                  <View style={estilos.estadoCabeza}>
+                    <View style={[estilos.estadoPunto, { backgroundColor: COLORES[e].punto }]} />
+                    <Text style={[estilos.estadoTexto, { color: COLORES[e].texto }]}>{ETIQUETAS[e]}</Text>
+                  </View>
+                  <Text style={[estilos.estadoNumero, { color: COLORES[e].texto }]}>{datos.pedidosPorEstado[e] || 0}</Text>
                 </View>
               ))}
             </View>
-          </View>
+          </Tarjeta>
 
-          <View style={estilos.caja}>
+          <Tarjeta>
             <Text style={estilos.subtitulo}>Productos en o bajo el stock mínimo ({datos.stockBajo.total})</Text>
             {datos.stockBajo.items.length === 0 ? (
-              <Text style={estilos.etiqueta}>Todo el inventario está por encima del mínimo.</Text>
+              <Aviso tono="exito">Todo el inventario está por encima del mínimo.</Aviso>
             ) : (
               datos.stockBajo.items.map((p) => (
                 <View key={p.producto_id} style={estilos.filaProducto}>
-                  <Text style={{ flex: 1 }}>{p.nombre} ({p.sku})</Text>
-                  <Text style={estilos.alerta}>{p.existencias} / mín. {p.minimo}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={estilos.productoNombre}>{p.nombre}</Text>
+                    <Text style={estilos.productoSku}>({p.sku})</Text>
+                  </View>
+                  <Insignia tono={p.existencias === 0 ? 'peligro' : 'advertencia'}>
+                    {p.existencias} / mín. {p.minimo}
+                  </Insignia>
                 </View>
               ))
             )}
-          </View>
+          </Tarjeta>
         </>
       ) : null}
     </ScrollView>
@@ -98,25 +124,47 @@ export default function DashboardScreen() {
 }
 
 const estilos = StyleSheet.create({
-  contenedor: { padding: 16, gap: 12 },
-  fila: { flexDirection: 'row', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  titulo: { fontSize: 22, fontWeight: 'bold', color: '#1e3a8a' },
-  boton: { backgroundColor: '#1e3a8a', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 8 },
-  botonTexto: { color: '#fff', fontWeight: '600' },
-  error: { color: '#b91c1c' },
-  tarjeta: { flex: 1, minWidth: 150, backgroundColor: '#fff', borderRadius: 10, padding: 16 },
-  etiqueta: { color: '#64748b' },
-  valor: { fontSize: 24, fontWeight: 'bold', color: '#0f172a', marginTop: 4 },
-  caja: { backgroundColor: '#fff', borderRadius: 10, padding: 16, gap: 10 },
-  subtitulo: { fontWeight: '700', color: '#0f172a' },
-  grafica: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 170 },
+  contenedor: { padding: espacio.xl, paddingBottom: 40, gap: espacio.lg },
+  fila: { flexDirection: 'row', gap: espacio.lg, flexWrap: 'wrap' },
+
+  kpi: {
+    flex: 1, minWidth: 240, backgroundColor: colores.superficie, borderRadius: radio.lg, padding: espacio.xl,
+    borderWidth: 1, borderColor: colores.borde, gap: 6, overflow: 'hidden', ...sombra.suave,
+  },
+  kpiDestacado: { backgroundColor: colores.tinta, borderColor: colores.tinta, ...sombra.media },
+  kpiBarra: { width: 36, height: 4, borderRadius: 2, backgroundColor: colores.acento, marginTop: 6 },
+  etiqueta: { ...tipo.rotulo },
+  etiquetaClara: { color: colores.textoInversoTenue },
+  valor: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6, color: colores.texto, ...tipo.numero },
+  valorClaro: { color: colores.textoInverso },
+
+  subtitulo: tipo.subtitulo,
+
+  grafica: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 180, marginTop: espacio.sm },
+  guias: { position: 'absolute', left: 0, right: 0, top: 24, bottom: 22, justifyContent: 'space-between' },
+  guia: { height: 1, backgroundColor: colores.borde },
   columna: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  barra: { width: '60%', backgroundColor: '#2563eb', borderRadius: 4 },
-  montoBarra: { fontSize: 11, color: '#334155', marginBottom: 2 },
-  diaBarra: { fontSize: 11, color: '#64748b', marginTop: 4 },
-  estado: { flex: 1, minWidth: 90, borderWidth: 2, borderRadius: 10, padding: 10, alignItems: 'center' },
-  estadoNumero: { fontSize: 24, fontWeight: 'bold' },
-  estadoTexto: { color: '#334155', fontSize: 12 },
-  filaProducto: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
-  alerta: { color: '#b91c1c', fontWeight: '600' },
+  barra: {
+    width: '56%', maxWidth: 48, backgroundColor: '#B9DDE0',
+    borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 2, borderBottomRightRadius: 2,
+  },
+  barraHoy: { backgroundColor: colores.primario },
+  montoBarra: { fontSize: 11, color: colores.textoTenue, marginBottom: 4, ...tipo.numero },
+  montoHoy: { color: colores.primario, fontWeight: '800' },
+  diaBarra: { fontSize: 11, color: colores.textoTenue, marginTop: 6 },
+  diaHoy: { color: colores.texto, fontWeight: '700' },
+
+  filaEstados: { flexDirection: 'row', gap: espacio.md, flexWrap: 'wrap' },
+  estado: { flex: 1, minWidth: 130, borderRadius: radio.md, padding: espacio.md, gap: espacio.sm },
+  estadoCabeza: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  estadoPunto: { width: 8, height: 8, borderRadius: 4 },
+  estadoNumero: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, ...tipo.numero },
+  estadoTexto: { fontSize: 13, fontWeight: '700' },
+
+  filaProducto: {
+    flexDirection: 'row', alignItems: 'center', gap: espacio.md, paddingVertical: 10,
+    borderTopWidth: 1, borderTopColor: colores.borde,
+  },
+  productoNombre: { fontSize: 15, fontWeight: '600', color: colores.texto },
+  productoSku: { fontSize: 12, color: colores.textoTenue, marginTop: 1 },
 });

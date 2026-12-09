@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, Switch, ActivityIndicator, StyleSheet,
+  View, Text, ScrollView, Switch, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { listarProductos, crearProducto, actualizarProducto } from '../services/api/productos';
+import { colores, espacio, radio, tipo } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Campo from '../components/Campo';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import EstadoVacio from '../components/EstadoVacio';
 
 const VACIO = { sku: '', nombre: '', descripcion: '', precio: '', aplica_impuesto: true, activo: true };
 
@@ -83,120 +91,149 @@ export default function ProductosScreen() {
     }
   };
 
+  const interruptor = { false: colores.bordeFuerte, true: colores.primario };
+
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
-      <View style={s.cabecera}>
-        <Text style={s.titulo}>Productos</Text>
+      <CabeceraPantalla rotulo="Catálogo" titulo="Productos" subtitulo="Precios, impuestos y existencias">
         {puedeEditar && !form && (
-          <Pressable style={s.btn} onPress={nuevo}>
-            <Text style={s.btnTxt}>+ Nuevo</Text>
-          </Pressable>
+          <Boton titulo="+ Nuevo" onPress={nuevo} />
         )}
-      </View>
+      </CabeceraPantalla>
 
       {form && (
-        <View style={s.tarjeta}>
+        <Tarjeta acento={colores.primario} estilo={s.formulario}>
           <Text style={s.subtitulo}>{editandoId ? 'Editar producto' : 'Nuevo producto'}</Text>
 
-          <Text style={s.etiqueta}>SKU *</Text>
-          <TextInput style={s.input} value={form.sku} onChangeText={(v) => cambiar('sku', v)} autoCapitalize="characters" />
+          <View style={s.dosColumnas}>
+            <View style={s.campo}>
+              <Text style={s.etiqueta}>SKU *</Text>
+              <Campo value={form.sku} onChangeText={(v) => cambiar('sku', v)} autoCapitalize="characters" />
+            </View>
+            <View style={s.campo}>
+              <Text style={s.etiqueta}>Nombre *</Text>
+              <Campo value={form.nombre} onChangeText={(v) => cambiar('nombre', v)} />
+            </View>
+          </View>
 
-          <Text style={s.etiqueta}>Nombre *</Text>
-          <TextInput style={s.input} value={form.nombre} onChangeText={(v) => cambiar('nombre', v)} />
+          <View style={s.dosColumnas}>
+            <View style={s.campo}>
+              <Text style={s.etiqueta}>Descripción</Text>
+              <Campo value={form.descripcion} onChangeText={(v) => cambiar('descripcion', v)} />
+            </View>
+            <View style={s.campo}>
+              <Text style={s.etiqueta}>Precio (L) *</Text>
+              <Campo value={form.precio} onChangeText={(v) => cambiar('precio', v)} keyboardType="decimal-pad" />
+            </View>
+          </View>
 
-          <Text style={s.etiqueta}>Descripción</Text>
-          <TextInput style={s.input} value={form.descripcion} onChangeText={(v) => cambiar('descripcion', v)} />
-
-          <Text style={s.etiqueta}>Precio (L) *</Text>
-          <TextInput style={s.input} value={form.precio} onChangeText={(v) => cambiar('precio', v)} keyboardType="decimal-pad" />
-
-          <View style={s.fila}>
+          <View style={[s.fila, s.interruptor]}>
             <Text style={s.etiqueta}>Aplica ISV (15%)</Text>
-            <Switch value={form.aplica_impuesto} onValueChange={(v) => cambiar('aplica_impuesto', v)} />
+            <Switch value={form.aplica_impuesto} onValueChange={(v) => cambiar('aplica_impuesto', v)} trackColor={interruptor} />
           </View>
 
           {editandoId && puedeDesactivar && (
-            <View style={s.fila}>
+            <View style={[s.fila, s.interruptor]}>
               <Text style={s.etiqueta}>Activo</Text>
-              <Switch value={form.activo} onValueChange={(v) => cambiar('activo', v)} />
+              <Switch value={form.activo} onValueChange={(v) => cambiar('activo', v)} trackColor={interruptor} />
             </View>
           )}
 
-          {!!errorForm && <Text style={s.error}>{errorForm}</Text>}
+          {!!errorForm && <Aviso tono="peligro">{errorForm}</Aviso>}
 
-          <View style={s.fila}>
-            <Pressable style={[s.btn, guardando && s.btnOff]} onPress={guardar} disabled={guardando}>
-              <Text style={s.btnTxt}>{guardando ? 'Guardando...' : 'Guardar'}</Text>
-            </Pressable>
-            <Pressable style={s.btnGris} onPress={cerrar}>
-              <Text style={s.btnGrisTxt}>Cancelar</Text>
-            </Pressable>
+          <View style={s.botones}>
+            <Boton
+              titulo={guardando ? 'Guardando...' : 'Guardar'}
+              onPress={guardar}
+              disabled={guardando}
+              cargando={guardando}
+            />
+            <Boton titulo="Cancelar" variante="secundario" onPress={cerrar} />
           </View>
-        </View>
+        </Tarjeta>
       )}
 
-      <TextInput
-        style={s.input}
+      <Campo
         placeholder="Buscar por nombre o SKU"
         value={buscar}
         onChangeText={setBuscar}
       />
 
-      {cargando && <ActivityIndicator style={{ marginVertical: 16 }} />}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {cargando && <ActivityIndicator color={colores.primario} style={{ marginVertical: 16 }} />}
+      {!!error && <Aviso tono="peligro">{error}</Aviso>}
       {!cargando && !error && productos.length === 0 && (
-        <Text style={s.vacio}>No hay productos que mostrar.</Text>
+        <EstadoVacio>No hay productos que mostrar.</EstadoVacio>
       )}
 
-      {productos.map((p) => {
-        const st = stockDe(p);
-        const existencias = st ? st.existencias : 0;
-        const agotado = existencias === 0;
-        const bajo = !agotado && st && existencias <= st.minimo;
-        return (
-          <View key={p.id} style={[s.tarjeta, !p.activo && s.inactivo]}>
-            <Text style={s.nombre}>{p.nombre}</Text>
-            <Text style={s.dato}>SKU: {p.sku}</Text>
-            <Text style={s.dato}>Precio: {dinero(p.precio)} {p.aplica_impuesto ? '(+ ISV)' : '(sin ISV)'}</Text>
-            <Text style={s.dato}>Existencias: {existencias}</Text>
-            <View style={s.fila}>
-              {agotado && <Text style={[s.badge, s.rojo]}>AGOTADO</Text>}
-              {bajo && <Text style={[s.badge, s.naranja]}>STOCK BAJO</Text>}
-              {!p.activo && <Text style={[s.badge, s.gris]}>INACTIVO</Text>}
-            </View>
-            {puedeEditar && (
-              <Pressable style={s.btnGris} onPress={() => editar(p)}>
-                <Text style={s.btnGrisTxt}>Editar</Text>
-              </Pressable>
-            )}
-          </View>
-        );
-      })}
+      <View style={s.rejilla}>
+        {productos.map((p) => {
+          const st = stockDe(p);
+          const existencias = st ? st.existencias : 0;
+          const agotado = existencias === 0;
+          const bajo = !agotado && st && existencias <= st.minimo;
+          // Solo visual: largo de la barrita de existencias
+          const nivel = st && st.minimo > 0 ? Math.min(1, existencias / (st.minimo * 3)) : (existencias > 0 ? 1 : 0);
+          const colorNivel = agotado ? colores.peligro : bajo ? colores.advertencia : colores.exito;
+          return (
+            <Tarjeta key={p.id} estilo={[s.tarjeta, !p.activo && s.inactivo]}>
+              <View style={s.filaArriba}>
+                <Text style={s.nombre}>{p.nombre}</Text>
+                <Text style={s.sku}>SKU: {p.sku}</Text>
+              </View>
+              <Text style={s.dato}>Precio: {dinero(p.precio)} {p.aplica_impuesto ? '(+ ISV)' : '(sin ISV)'}</Text>
+
+              <View style={s.stock}>
+                <Text style={s.dato}>Existencias: {existencias}</Text>
+                <View style={s.pista}>
+                  <View style={[s.nivel, { width: `${Math.max(4, nivel * 100)}%`, backgroundColor: colorNivel }]} />
+                </View>
+              </View>
+
+              <View style={s.filaPie}>
+                <View style={s.insignias}>
+                  {agotado && <Insignia tono="peligro">AGOTADO</Insignia>}
+                  {bajo && <Insignia tono="advertencia">STOCK BAJO</Insignia>}
+                  {!p.activo && <Insignia tono="neutro">INACTIVO</Insignia>}
+                </View>
+                {puedeEditar && (
+                  <Boton titulo="Editar" variante="secundario" tamano="sm" onPress={() => editar(p)} />
+                )}
+              </View>
+            </Tarjeta>
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  pantalla: { padding: 16, gap: 10 },
-  cabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  titulo: { fontSize: 22, fontWeight: '700' },
-  subtitulo: { fontSize: 17, fontWeight: '600', marginBottom: 4 },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 6, borderWidth: 1, borderColor: '#e2e5ea' },
-  inactivo: { opacity: 0.55 },
-  etiqueta: { fontSize: 13, color: '#444', marginTop: 4 },
-  input: { borderWidth: 1, borderColor: '#cfd4dc', borderRadius: 8, padding: 10, backgroundColor: '#fff' },
-  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  nombre: { fontSize: 16, fontWeight: '600' },
-  dato: { fontSize: 14, color: '#333' },
-  badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden', color: '#fff' },
-  rojo: { backgroundColor: '#d32f2f' },
-  naranja: { backgroundColor: '#ef6c00' },
-  gris: { backgroundColor: '#757575' },
-  btn: { backgroundColor: '#1565c0', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  btnOff: { opacity: 0.6 },
-  btnTxt: { color: '#fff', fontWeight: '600' },
-  btnGris: { backgroundColor: '#eceff3', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, alignSelf: 'flex-start' },
-  btnGrisTxt: { color: '#222', fontWeight: '600' },
-  error: { color: '#d32f2f' },
-  vacio: { color: '#666', textAlign: 'center', marginTop: 12 },
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  subtitulo: tipo.subtitulo,
+  formulario: { gap: espacio.md },
+  dosColumnas: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
+  campo: { gap: 6, flexGrow: 1, flexBasis: 220 },
+  etiqueta: tipo.etiqueta,
+  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.sm, flexWrap: 'wrap' },
+  interruptor: {
+    backgroundColor: colores.superficieAlterna, borderRadius: radio.sm, padding: espacio.md,
+    borderWidth: 1, borderColor: colores.borde,
+  },
+  botones: { flexDirection: 'row', gap: espacio.sm, flexWrap: 'wrap' },
+
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
+  tarjeta: { flexGrow: 1, flexBasis: 300 },
+  inactivo: { opacity: 0.6 },
+  filaArriba: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: espacio.sm },
+  nombre: { fontSize: 16, fontWeight: '700', color: colores.texto, flexShrink: 1 },
+  sku: {
+    alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', color: colores.neutroTexto, letterSpacing: 0.4,
+    backgroundColor: colores.neutroSuave, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden',
+  },
+  dato: { fontSize: 14, color: colores.textoSecundario },
+  stock: { gap: 6 },
+  pista: { height: 6, borderRadius: 3, backgroundColor: colores.neutroSuave, overflow: 'hidden' },
+  nivel: { height: 6, borderRadius: 3 },
+  filaPie: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.sm, flexWrap: 'wrap', marginTop: 2 },
+  insignias: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', flexShrink: 1 },
 });
