@@ -11,6 +11,7 @@ const productosRoutes = require('./routes/productos.routes');
 const inventarioRoutes = require('./routes/inventario.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
 const facturasRoutes = require('./routes/facturas.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
 const { noEncontrado, manejarErrores } = require('./middlewares/errorHandler');
 
 const app = express();
@@ -29,6 +30,7 @@ app.use('/api/v1', productosRoutes);
 app.use('/api/v1', inventarioRoutes);
 app.use('/api/v1', pedidosRoutes);
 app.use('/api/v1', facturasRoutes);
+app.use('/api/v1', dashboardRoutes);
 
 app.use(noEncontrado);
 app.use(manejarErrores);
