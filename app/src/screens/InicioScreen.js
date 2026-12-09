@@ -8,6 +8,7 @@ import InventarioScreen from './InventarioScreen';
 import PedidosScreen from './PedidosScreen';
 import FacturasScreen from './FacturasScreen';
 import UsuariosScreen from './UsuariosScreen';
+import DashboardScreen from './DashboardScreen';
 
 // Cada rol tiene su panel
 const PANELES = {
@@ -20,6 +21,7 @@ const PANELES = {
 
 // Pantallas ya construidas. 
 const PANTALLAS = {
+  dashboard: DashboardScreen,
   clientes: ClientesScreen,
    productos: ProductosScreen,
    inventario: InventarioScreen,

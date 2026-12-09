@@ -1,5 +1,6 @@
 // Módulos del sistema. "listo" indica si ya tiene pantalla construida.
 export const MODULOS = {
+  dashboard: { titulo: 'Dashboard', listo: true },
   clientes: { titulo: 'Clientes', listo: true },
   productos: { titulo: 'Productos', listo: true },
   inventario: { titulo: 'Inventario', listo: true },
@@ -10,7 +11,7 @@ export const MODULOS = {
 
 // Menú de cada rol
 export const MODULOS_POR_ROL = {
-  administrador: ['clientes', 'productos', 'inventario', 'pedidos', 'facturas', 'usuarios'],
+  administrador: ['dashboard', 'clientes', 'productos', 'inventario', 'pedidos', 'facturas', 'usuarios'],
   vendedor: ['clientes', 'productos', 'pedidos'],
   almacen: ['productos', 'inventario', 'pedidos'],
   facturacion: ['clientes', 'pedidos', 'facturas'],
