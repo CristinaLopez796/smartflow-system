@@ -6,12 +6,18 @@ import { useAuth } from '../auth/AuthContext';
 import { listarPedidos, obtenerPedido, confirmarPedido, cancelarPedido } from '../services/api/pedidos';
 import PedidoFormulario from './PedidoFormulario';
 import { emitirFactura } from '../services/api/facturas';
+import { colores, espacio, radio, tipo, TONOS, TONO_ESTADO } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import Chip from '../components/Chip';
+import EstadoVacio from '../components/EstadoVacio';
 
 const FILTROS = ['todos', 'pendiente', 'confirmado', 'facturado', 'entregado', 'cancelado'];
-const COLOR = {
-  pendiente: '#ef6c00', confirmado: '#1565c0', facturado: '#6a1b9a',
-  entregado: '#2e7d32', cancelado: '#757575',
-};
+// Color de la franja lateral de cada tarjeta según su estado
+const COLOR = (estado) => (TONOS[TONO_ESTADO[estado]] || TONOS.neutro).punto;
 
 const dinero = (n) => `L ${Number(n).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-HN');
@@ -114,84 +120,79 @@ export default function PedidosScreen() {
 
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
-      <Text style={s.titulo}>Pedidos</Text>
-      {!!avisoCrear && <Text style={s.ok}>{avisoCrear}</Text>}
-      {puedeGestionar && (
-        <Pressable style={s.btn} onPress={() => { setAvisoCrear(''); setCreando(true); }}>
-          <Text style={s.btnTxt}>+ Nuevo pedido</Text>
-        </Pressable>
-      )}
+      <CabeceraPantalla rotulo="Ventas" titulo="Pedidos" subtitulo="Toca un pedido para ver su detalle">
+        {puedeGestionar && (
+          <Boton titulo="+ Nuevo pedido" onPress={() => { setAvisoCrear(''); setCreando(true); }} />
+        )}
+      </CabeceraPantalla>
+      {!!avisoCrear && <Aviso tono="exito">{avisoCrear}</Aviso>}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={s.fila}>
           {FILTROS.map((f) => (
-            <Pressable key={f} style={[s.chip, filtro === f && s.chipOn]} onPress={() => setFiltro(f)}>
-              <Text style={[s.chipTxt, filtro === f && s.chipTxtOn]}>{f}</Text>
-            </Pressable>
+            <Chip key={f} texto={f} activo={filtro === f} onPress={() => setFiltro(f)} />
           ))}
         </View>
       </ScrollView>
 
-      {cargando && <ActivityIndicator style={{ marginVertical: 16 }} />}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {cargando && <ActivityIndicator color={colores.primario} style={{ marginVertical: 16 }} />}
+      {!!error && <Aviso tono="peligro">{error}</Aviso>}
       {!cargando && !error && pedidos.length === 0 && (
-        <Text style={s.vacio}>No hay pedidos que mostrar.</Text>
+        <EstadoVacio>No hay pedidos que mostrar.</EstadoVacio>
       )}
 
       {pedidos.map((p) => (
-        <View key={p.id} style={s.tarjeta}>
-          <Pressable onPress={() => abrir(p)}>
+        <Tarjeta key={p.id} acento={COLOR(p.estado)} estilo={abierto === p.id && s.tarjetaAbierta}>
+          <Pressable onPress={() => abrir(p)} style={s.resumen}>
             <View style={s.filaEntre}>
-              <Text style={s.nombre}>{p.numero}</Text>
-              <Text style={[s.badge, { backgroundColor: COLOR[p.estado] }]}>{p.estado.toUpperCase()}</Text>
+              <Text style={s.numero}>{p.numero}</Text>
+              <Insignia estado={p.estado}>{p.estado.toUpperCase()}</Insignia>
             </View>
-            <Text style={s.dato}>{p.cliente?.nombre} · {fecha(p.creado_en)}</Text>
-            <Text style={s.total}>{dinero(p.total)}</Text>
+            <View style={s.filaEntre}>
+              <Text style={s.dato}>{p.cliente?.nombre} · {fecha(p.creado_en)}</Text>
+              <View style={s.filaTotal}>
+                <Text style={s.total}>{dinero(p.total)}</Text>
+                <View style={[s.flecha, abierto === p.id && s.flechaAbierta]} />
+              </View>
+            </View>
           </Pressable>
 
           {abierto === p.id && (
             <View style={s.detalle}>
-              {cargandoDetalle && <ActivityIndicator />}
-              {!!aviso && <Text style={s.ok}>{aviso}</Text>}
-              {!!errorAccion && <Text style={s.error}>{errorAccion}</Text>}
+              {cargandoDetalle && <ActivityIndicator color={colores.primario} />}
+              {!!aviso && <Aviso tono="exito">{aviso}</Aviso>}
+              {!!errorAccion && <Aviso tono="peligro">{errorAccion}</Aviso>}
 
               {detalle && (
                 <>
+                  <Text style={s.rotulo}>Productos</Text>
                   {detalle.detalle_pedido.map((d) => (
-                    <View key={d.id} style={s.filaEntre}>
+                    <View key={d.id} style={s.filaLinea}>
                       <Text style={s.dato}>{d.cantidad} × {d.producto?.nombre}</Text>
-                      <Text style={s.dato}>{dinero(d.subtotal)}</Text>
+                      <Text style={s.importe}>{dinero(d.subtotal)}</Text>
                     </View>
                   ))}
-                  <View style={s.filaEntre}><Text style={s.dato}>Subtotal</Text><Text style={s.dato}>{dinero(detalle.subtotal)}</Text></View>
-                  <View style={s.filaEntre}><Text style={s.dato}>ISV (15%)</Text><Text style={s.dato}>{dinero(detalle.impuesto)}</Text></View>
-                  <View style={s.filaEntre}><Text style={s.nombre}>Total</Text><Text style={s.nombre}>{dinero(detalle.total)}</Text></View>
-                  {!!detalle.notas && <Text style={s.dato}>Notas: {detalle.notas}</Text>}
+                  <View style={s.totales}>
+                    <View style={s.filaEntre}><Text style={s.dato}>Subtotal</Text><Text style={s.importe}>{dinero(detalle.subtotal)}</Text></View>
+                    <View style={s.filaEntre}><Text style={s.dato}>ISV (15%)</Text><Text style={s.importe}>{dinero(detalle.impuesto)}</Text></View>
+                    <View style={[s.filaEntre, s.filaGranTotal]}><Text style={s.granTotalTxt}>Total</Text><Text style={s.granTotal}>{dinero(detalle.total)}</Text></View>
+                  </View>
+                  {!!detalle.notas && <Text style={s.notas}>Notas: {detalle.notas}</Text>}
 
-{puedeFacturar && detalle.estado === 'confirmado' && (
-  <Pressable style={[s.btn, accionando && s.btnOff]} disabled={accionando} onPress={emitir}>
-    <Text style={s.btnTxt}>Emitir factura</Text>
-  </Pressable>
-)}
-                  <View style={s.fila}>
+                  <View style={s.acciones}>
+                    {puedeFacturar && detalle.estado === 'confirmado' && (
+                      <Boton titulo="Emitir factura" variante="exito" disabled={accionando} onPress={emitir} />
+                    )}
                     {puedeConfirmar(detalle) && (
-                      <Pressable style={[s.btn, accionando && s.btnOff]} disabled={accionando} onPress={() => ejecutar('confirmar')}>
-                        <Text style={s.btnTxt}>Confirmar pedido</Text>
-                      </Pressable>
+                      <Boton titulo="Confirmar pedido" disabled={accionando} onPress={() => ejecutar('confirmar')} />
                     )}
                     {puedeCancelar(detalle) && !preguntaCancelar && (
-                      <Pressable style={s.btnGris} disabled={accionando} onPress={() => setPreguntaCancelar(true)}>
-                        <Text style={s.btnGrisTxt}>Cancelar pedido</Text>
-                      </Pressable>
+                      <Boton titulo="Cancelar pedido" variante="secundario" disabled={accionando} onPress={() => setPreguntaCancelar(true)} />
                     )}
                     {preguntaCancelar && (
                       <>
-                        <Pressable style={[s.btnRojo, accionando && s.btnOff]} disabled={accionando} onPress={() => ejecutar('cancelar')}>
-                          <Text style={s.btnTxt}>Sí, cancelar</Text>
-                        </Pressable>
-                        <Pressable style={s.btnGris} onPress={() => setPreguntaCancelar(false)}>
-                          <Text style={s.btnGrisTxt}>No</Text>
-                        </Pressable>
+                        <Boton titulo="Sí, cancelar" variante="peligro" disabled={accionando} onPress={() => ejecutar('cancelar')} />
+                        <Boton titulo="No" variante="secundario" onPress={() => setPreguntaCancelar(false)} />
                       </>
                     )}
                   </View>
@@ -199,34 +200,46 @@ export default function PedidosScreen() {
               )}
             </View>
           )}
-        </View>
+        </Tarjeta>
       ))}
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  pantalla: { padding: 16, gap: 10 },
-  titulo: { fontSize: 22, fontWeight: '700' },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: '#eceff3' },
-  chipOn: { backgroundColor: '#1565c0' },
-  chipTxt: { color: '#222', fontWeight: '600', textTransform: 'capitalize' },
-  chipTxtOn: { color: '#fff' },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 6, borderWidth: 1, borderColor: '#e2e5ea' },
-  detalle: { marginTop: 8, paddingTop: 8, gap: 6, borderTopWidth: 1, borderTopColor: '#e2e5ea' },
-  nombre: { fontSize: 16, fontWeight: '600' },
-  dato: { fontSize: 14, color: '#333' },
-  total: { fontSize: 16, fontWeight: '700', marginTop: 2 },
-  badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden', color: '#fff' },
-  btn: { backgroundColor: '#1565c0', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
-  btnRojo: { backgroundColor: '#d32f2f', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
-  btnOff: { opacity: 0.6 },
-  btnTxt: { color: '#fff', fontWeight: '600' },
-  btnGris: { backgroundColor: '#eceff3', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
-  btnGrisTxt: { color: '#222', fontWeight: '600' },
-  error: { color: '#d32f2f' },
-  ok: { color: '#2e7d32', fontWeight: '600' },
-  vacio: { color: '#666', textAlign: 'center', marginTop: 12 },
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  tarjetaAbierta: { borderColor: colores.bordeFuerte },
+  resumen: { gap: espacio.sm },
+  numero: { fontSize: 16, fontWeight: '800', color: colores.texto, letterSpacing: 0.2 },
+  dato: { fontSize: 14, color: colores.textoSecundario, flexShrink: 1 },
+  filaTotal: { flexDirection: 'row', alignItems: 'center', gap: espacio.md },
+  total: { fontSize: 17, fontWeight: '800', color: colores.texto, ...tipo.numero },
+  // Flecha dibujada con dos bordes de un cuadro girado
+  flecha: {
+    width: 9, height: 9, borderRightWidth: 2, borderBottomWidth: 2, borderColor: colores.textoTenue,
+    transform: [{ rotate: '-45deg' }],
+  },
+  flechaAbierta: { transform: [{ rotate: '45deg' }], marginTop: -4 },
+
+  detalle: {
+    marginTop: espacio.sm, padding: espacio.md, gap: espacio.sm,
+    backgroundColor: colores.superficieAlterna, borderRadius: radio.sm, borderWidth: 1, borderColor: colores.borde,
+  },
+  rotulo: tipo.rotulo,
+  filaLinea: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.sm,
+    paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: colores.borde, borderStyle: 'dashed',
+  },
+  importe: { fontSize: 14, color: colores.texto, fontWeight: '600', ...tipo.numero },
+  totales: { gap: 6, marginTop: espacio.xs },
+  filaGranTotal: { paddingTop: espacio.sm, marginTop: 2, borderTopWidth: 1, borderTopColor: colores.bordeFuerte },
+  granTotalTxt: { fontSize: 16, fontWeight: '800', color: colores.texto },
+  granTotal: { fontSize: 18, fontWeight: '800', color: colores.primario, ...tipo.numero },
+  notas: {
+    fontSize: 13, color: colores.textoSecundario, fontStyle: 'italic',
+    backgroundColor: colores.acentoSuave, padding: espacio.sm, borderRadius: radio.sm,
+  },
+  acciones: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap', marginTop: espacio.xs },
 });

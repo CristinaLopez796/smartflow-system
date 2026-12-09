@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet,
+  View, Text, ScrollView, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { listarFacturas, descargarPdf } from '../services/api/facturas';
+import { colores, espacio, radio, tipo, TONOS, TONO_ESTADO } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import Chip from '../components/Chip';
+import EstadoVacio from '../components/EstadoVacio';
 
 const FILTROS = ['todas', 'pendiente', 'pagada', 'anulada'];
-const COLOR = { pendiente: '#ef6c00', pagada: '#2e7d32', anulada: '#757575' };
+// Color de la franja lateral según el estado de pago
+const COLOR = (estado) => (TONOS[TONO_ESTADO[estado]] || TONOS.neutro).punto;
 
 const dinero = (n) => `L ${Number(n).toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fecha = (f) => (f ? new Date(f).toLocaleDateString('es-HN') : '');
@@ -47,61 +56,68 @@ export default function FacturasScreen() {
 
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
-      <Text style={s.titulo}>Facturas</Text>
+      <CabeceraPantalla rotulo="Facturación" titulo="Facturas" subtitulo="Facturas emitidas y su estado de pago" />
 
       <View style={s.filtros}>
         {FILTROS.map((f) => (
-          <Pressable key={f} style={[s.chip, filtro === f && s.chipActivo]} onPress={() => setFiltro(f)}>
-            <Text style={[s.chipTxt, filtro === f && s.chipTxtActivo]}>{f}</Text>
-          </Pressable>
+          <Chip key={f} texto={f} activo={filtro === f} onPress={() => setFiltro(f)} />
         ))}
       </View>
 
-      {!!errorPdf && <Text style={s.error}>{errorPdf}</Text>}
-      {cargando && <ActivityIndicator />}
-      {!!error && <Text style={s.error}>{error}</Text>}
-      {!cargando && !error && facturas.length === 0 && <Text style={s.dato}>No hay facturas.</Text>}
+      {!!errorPdf && <Aviso tono="peligro">{errorPdf}</Aviso>}
+      {cargando && <ActivityIndicator color={colores.primario} style={{ marginVertical: 16 }} />}
+      {!!error && <Aviso tono="peligro">{error}</Aviso>}
+      {!cargando && !error && facturas.length === 0 && <EstadoVacio>No hay facturas.</EstadoVacio>}
 
-      {!cargando && facturas.map((f) => (
-        <View key={f.id} style={s.tarjeta}>
-          <View style={s.fila}>
-            <Text style={s.nombre}>{f.numero}</Text>
-            <Text style={[s.badge, { backgroundColor: COLOR[f.estado_pago] || '#757575' }]}>{f.estado_pago}</Text>
-          </View>
-          <Text style={s.dato}>Cliente: {f.pedido?.cliente?.nombre || '—'}</Text>
-          <Text style={s.dato}>Pedido: {f.pedido?.numero || '—'} · Emitida: {fecha(f.fecha_emision)}</Text>
-          <View style={s.fila}>
-            <Text style={s.dato}>Subtotal {dinero(f.subtotal)} · ISV {dinero(f.impuesto)}</Text>
-            <Text style={s.nombre}>{dinero(f.total)}</Text>
-          </View>
-          <Pressable
-            style={[s.btn, descargando === f.id && s.btnOff]}
-            disabled={descargando === f.id}
-            onPress={() => pdf(f)}
-          >
-            <Text style={s.btnTxt}>{descargando === f.id ? 'Descargando…' : 'Descargar PDF'}</Text>
-          </Pressable>
-        </View>
-      ))}
+      <View style={s.rejilla}>
+        {!cargando && facturas.map((f) => (
+          <Tarjeta key={f.id} acento={COLOR(f.estado_pago)} estilo={s.tarjeta}>
+            <View style={s.fila}>
+              <View>
+                <Text style={s.rotulo}>Factura</Text>
+                <Text style={s.numero}>{f.numero}</Text>
+              </View>
+              <Insignia estado={f.estado_pago}>{f.estado_pago}</Insignia>
+            </View>
+
+            <View style={s.datos}>
+              <Text style={s.dato}>Cliente: {f.pedido?.cliente?.nombre || '—'}</Text>
+              <Text style={s.dato}>Pedido: {f.pedido?.numero || '—'} · Emitida: {fecha(f.fecha_emision)}</Text>
+            </View>
+
+            {/* Línea punteada tipo "recibo" */}
+            <View style={s.corte} />
+
+            <View style={s.importes}>
+              <Text style={s.desglose}>Subtotal {dinero(f.subtotal)} · ISV {dinero(f.impuesto)}</Text>
+              <Text style={s.total}>{dinero(f.total)}</Text>
+            </View>
+            <Boton
+              titulo={descargando === f.id ? 'Descargando…' : 'Descargar PDF'}
+              variante="oscuro"
+              disabled={descargando === f.id}
+              cargando={descargando === f.id}
+              onPress={() => pdf(f)}
+            />
+          </Tarjeta>
+        ))}
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  pantalla: { padding: 16, gap: 10 },
-  titulo: { fontSize: 22, fontWeight: '700' },
-  filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#eceff3' },
-  chipActivo: { backgroundColor: '#1565c0' },
-  chipTxt: { color: '#222', textTransform: 'capitalize' },
-  chipTxtActivo: { color: '#fff', fontWeight: '600' },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 6, borderWidth: 1, borderColor: '#e2e5ea' },
-  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  nombre: { fontSize: 16, fontWeight: '600' },
-  dato: { fontSize: 14, color: '#333' },
-  badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden', color: '#fff' },
-  btn: { backgroundColor: '#1565c0', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, alignSelf: 'flex-start' },
-  btnOff: { opacity: 0.6 },
-  btnTxt: { color: '#fff', fontWeight: '600' },
-  error: { color: '#d32f2f' },
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  filtros: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.sm },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
+  tarjeta: { flexGrow: 1, flexBasis: 320, gap: espacio.md },
+  fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacio.sm, flexWrap: 'wrap' },
+  rotulo: tipo.rotulo,
+  numero: { fontSize: 18, fontWeight: '800', color: colores.texto, letterSpacing: 0.2, marginTop: 2 },
+  datos: { gap: 4 },
+  importes: { gap: 2 },
+  dato: { fontSize: 14, color: colores.textoSecundario },
+  corte: { borderTopWidth: 1.5, borderStyle: 'dashed', borderColor: colores.bordeFuerte, marginHorizontal: -espacio.lg + 4 },
+  desglose: { fontSize: 13, color: colores.textoTenue, flexShrink: 1, ...tipo.numero },
+  total: { fontSize: 22, fontWeight: '800', color: colores.texto, letterSpacing: -0.4, ...tipo.numero },
 });
