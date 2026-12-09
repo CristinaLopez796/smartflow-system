@@ -7,6 +7,7 @@ import ProductosScreen from './ProductosScreen';
 import InventarioScreen from './InventarioScreen';
 import PedidosScreen from './PedidosScreen';
 import FacturasScreen from './FacturasScreen';
+import UsuariosScreen from './UsuariosScreen';
 
 // Cada rol tiene su panel
 const PANELES = {
@@ -24,6 +25,7 @@ const PANTALLAS = {
    inventario: InventarioScreen,
    pedidos: PedidosScreen,
    facturas: FacturasScreen,
+   usuarios: UsuariosScreen,
 };
 
 export default function InicioScreen() {
