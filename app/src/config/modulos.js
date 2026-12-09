@@ -5,7 +5,7 @@ export const MODULOS = {
   inventario: { titulo: 'Inventario', listo: true },
   pedidos: { titulo: 'Pedidos', listo: true },
   facturas: { titulo: 'Facturas', listo: true },
-  usuarios: { titulo: 'Usuarios', listo: false },
+  usuarios: { titulo: 'Usuarios', listo: true },
 };
 
 // Menú de cada rol
