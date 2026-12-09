@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, StyleSheet,
+  View, Text, Pressable, ScrollView, StyleSheet,
 } from 'react-native';
+import { colores, espacio, radio, tipo } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Campo from '../components/Campo';
+import Aviso from '../components/Aviso';
 import { listarClientes } from '../services/api/clientes';
 import { listarProductos } from '../services/api/productos';
 import { crearPedido } from '../services/api/pedidos';
@@ -82,44 +88,53 @@ export default function PedidoFormulario({ onCerrar, onCreado }) {
     }
   };
 
+  // Encabezado de cada paso (solo visual)
+  const paso = (texto, listo) => (
+    <View style={s.paso}>
+      <View style={[s.pasoMarca, listo && s.pasoMarcaListo]} />
+      <Text style={s.subtitulo}>{texto}</Text>
+    </View>
+  );
+
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
-      <Text style={s.titulo}>Nuevo pedido</Text>
+      <CabeceraPantalla rotulo="Pedidos" titulo="Nuevo pedido" subtitulo="Elige el cliente, agrega productos y revisa el total" />
 
-      <View style={s.tarjeta}>
-        <Text style={s.subtitulo}>1. Cliente</Text>
+      <Tarjeta>
+        {paso('1. Cliente', !!cliente)}
         {cliente ? (
-          <View style={s.filaEntre}>
-            <Text style={s.nombre}>{cliente.nombre}</Text>
-            <Pressable style={s.btnGris} onPress={() => { setCliente(null); setBuscarCli(''); }}>
-              <Text style={s.btnGrisTxt}>Cambiar</Text>
-            </Pressable>
+          <View style={[s.filaEntre, s.elegido]}>
+            <View style={s.filaIzq}>
+              <View style={s.avatar}><Text style={s.avatarTxt}>{(cliente.nombre || '?')[0]}</Text></View>
+              <Text style={s.nombre}>{cliente.nombre}</Text>
+            </View>
+            <Boton titulo="Cambiar" variante="secundario" tamano="sm" onPress={() => { setCliente(null); setBuscarCli(''); }} />
           </View>
         ) : (
           <>
-            <TextInput style={s.input} placeholder="Buscar cliente por nombre" value={buscarCli} onChangeText={setBuscarCli} />
+            <Campo placeholder="Buscar cliente por nombre" value={buscarCli} onChangeText={setBuscarCli} />
             {clientes.map((c) => (
-              <Pressable key={c.id} style={s.opcion} onPress={() => setCliente(c)}>
+              <Pressable key={c.id} style={({ hovered }) => [s.opcion, hovered && s.opcionEncima]} onPress={() => setCliente(c)}>
                 <Text style={s.dato}>{c.nombre}</Text>
               </Pressable>
             ))}
           </>
         )}
-      </View>
+      </Tarjeta>
 
-      <View style={s.tarjeta}>
-        <Text style={s.subtitulo}>2. Productos</Text>
-        <TextInput style={s.input} placeholder="Buscar producto por nombre o SKU" value={buscarProd} onChangeText={setBuscarProd} />
+      <Tarjeta>
+        {paso('2. Productos', lineas.length > 0)}
+        <Campo placeholder="Buscar producto por nombre o SKU" value={buscarProd} onChangeText={setBuscarProd} />
         {productos.map((p) => (
-          <Pressable key={p.id} style={s.opcion} onPress={() => agregar(p)}>
+          <Pressable key={p.id} style={({ hovered }) => [s.opcion, hovered && s.opcionEncima]} onPress={() => agregar(p)}>
             <Text style={s.dato}>{p.nombre} ({p.sku}) · {dinero(p.precio)} · stock {stockDe(p)}</Text>
             <Text style={s.mas}>+ Agregar</Text>
           </Pressable>
         ))}
-      </View>
+      </Tarjeta>
 
-      <View style={s.tarjeta}>
-        <Text style={s.subtitulo}>3. Detalle del pedido</Text>
+      <Tarjeta>
+        {paso('3. Detalle del pedido', false)}
         {lineas.length === 0 && <Text style={s.vacio}>Aún no hay productos.</Text>}
         {lineas.map((l) => {
           const cant = parseInt(l.cantidad, 10) || 0;
@@ -128,58 +143,84 @@ export default function PedidoFormulario({ onCerrar, onCreado }) {
             <View key={l.producto.id} style={s.linea}>
               <Text style={s.nombre}>{l.producto.nombre}</Text>
               <View style={s.filaEntre}>
-                <Text style={s.dato}>{dinero(l.producto.precio)} ×</Text>
-                <TextInput style={s.cantidad} value={l.cantidad} onChangeText={(v) => cambiarCantidad(l.producto.id, v)} keyboardType="number-pad" />
-                <Text style={s.dato}>{dinero(cant * Number(l.producto.precio))}</Text>
-                <Pressable onPress={() => quitar(l.producto.id)}><Text style={s.quitar}>Quitar</Text></Pressable>
+                <View style={s.filaIzq}>
+                  <Text style={s.dato}>{dinero(l.producto.precio)} ×</Text>
+                  <Campo style={s.cantidad} value={l.cantidad} onChangeText={(v) => cambiarCantidad(l.producto.id, v)} keyboardType="number-pad" />
+                </View>
+                <View style={s.filaIzq}>
+                  <Text style={s.importe}>{dinero(cant * Number(l.producto.precio))}</Text>
+                  <Pressable onPress={() => quitar(l.producto.id)} style={({ hovered }) => [s.quitarBtn, hovered && s.quitarBtnEncima]}>
+                    <Text style={s.quitar}>Quitar</Text>
+                  </Pressable>
+                </View>
               </View>
-              {sinStock && <Text style={s.aviso}>Stock actual: {stockDe(l.producto)}. No podrá confirmarse hasta que haya existencias.</Text>}
+              {sinStock && <Aviso tono="advertencia">Stock actual: {stockDe(l.producto)}. No podrá confirmarse hasta que haya existencias.</Aviso>}
             </View>
           );
         })}
 
-        <TextInput style={s.input} placeholder="Notas (opcional)" value={notas} onChangeText={setNotas} />
+        <Campo placeholder="Notas (opcional)" value={notas} onChangeText={setNotas} />
 
-        <View style={s.filaEntre}><Text style={s.dato}>Subtotal</Text><Text style={s.dato}>{dinero(subtotal)}</Text></View>
-        <View style={s.filaEntre}><Text style={s.dato}>ISV ({TASA}%)</Text><Text style={s.dato}>{dinero(impuesto)}</Text></View>
-        <View style={s.filaEntre}><Text style={s.nombre}>Total estimado</Text><Text style={s.nombre}>{dinero(subtotal + impuesto)}</Text></View>
-      </View>
+        <View style={s.resumen}>
+          <View style={s.filaEntre}><Text style={s.datoResumen}>Subtotal</Text><Text style={s.importeResumen}>{dinero(subtotal)}</Text></View>
+          <View style={s.filaEntre}><Text style={s.datoResumen}>ISV ({TASA}%)</Text><Text style={s.importeResumen}>{dinero(impuesto)}</Text></View>
+          <View style={[s.filaEntre, s.filaTotal]}><Text style={s.totalTxt}>Total estimado</Text><Text style={s.total}>{dinero(subtotal + impuesto)}</Text></View>
+        </View>
+      </Tarjeta>
 
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {!!error && <Aviso tono="peligro">{error}</Aviso>}
 
       <View style={s.fila}>
-        <Pressable style={[s.btn, guardando && s.btnOff]} disabled={guardando} onPress={guardar}>
-          <Text style={s.btnTxt}>{guardando ? 'Guardando...' : 'Crear pedido'}</Text>
-        </Pressable>
-        <Pressable style={s.btnGris} onPress={onCerrar}>
-          <Text style={s.btnGrisTxt}>Cancelar</Text>
-        </Pressable>
+        <Boton
+          titulo={guardando ? 'Guardando...' : 'Crear pedido'}
+          tamano="lg"
+          disabled={guardando}
+          cargando={guardando}
+          onPress={guardar}
+        />
+        <Boton titulo="Cancelar" variante="secundario" tamano="lg" onPress={onCerrar} />
       </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  pantalla: { padding: 16, gap: 10 },
-  titulo: { fontSize: 22, fontWeight: '700' },
-  subtitulo: { fontSize: 16, fontWeight: '600' },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 8, borderWidth: 1, borderColor: '#e2e5ea' },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  input: { borderWidth: 1, borderColor: '#cfd4dc', borderRadius: 8, padding: 10, backgroundColor: '#fff' },
-  cantidad: { borderWidth: 1, borderColor: '#cfd4dc', borderRadius: 8, padding: 6, width: 60, textAlign: 'center', backgroundColor: '#fff' },
-  opcion: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 10, borderRadius: 8, backgroundColor: '#f4f6f9' },
-  linea: { gap: 4, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: '#eceff3' },
-  nombre: { fontSize: 15, fontWeight: '600' },
-  dato: { fontSize: 14, color: '#333', flexShrink: 1 },
-  mas: { color: '#1565c0', fontWeight: '700' },
-  quitar: { color: '#d32f2f', fontWeight: '600' },
-  aviso: { color: '#ef6c00', fontSize: 13 },
-  vacio: { color: '#666' },
-  btn: { backgroundColor: '#1565c0', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  btnOff: { opacity: 0.6 },
-  btnTxt: { color: '#fff', fontWeight: '600' },
-  btnGris: { backgroundColor: '#eceff3', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 },
-  btnGrisTxt: { color: '#222', fontWeight: '600' },
-  error: { color: '#d32f2f' },
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.lg },
+  paso: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, marginBottom: 2 },
+  pasoMarca: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: colores.primario },
+  pasoMarcaListo: { backgroundColor: colores.primario },
+  subtitulo: tipo.subtitulo,
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  filaEntre: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  filaIzq: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexShrink: 1 },
+  elegido: { backgroundColor: colores.primarioSuave, borderRadius: radio.sm, padding: espacio.md },
+  avatar: {
+    width: 32, height: 32, borderRadius: 16, backgroundColor: colores.primario,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  avatarTxt: { color: colores.textoInverso, fontWeight: '800' },
+  cantidad: { width: 64, paddingVertical: 6, paddingHorizontal: 6, textAlign: 'center' },
+  opcion: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.sm,
+    paddingVertical: 10, paddingHorizontal: espacio.md, borderRadius: radio.sm,
+    backgroundColor: colores.superficieAlterna, borderWidth: 1, borderColor: colores.borde,
+  },
+  opcionEncima: { borderColor: colores.primario, backgroundColor: colores.primarioSuave },
+  linea: { gap: espacio.sm, paddingVertical: espacio.sm, borderBottomWidth: 1, borderBottomColor: colores.borde },
+  nombre: { fontSize: 15, fontWeight: '700', color: colores.texto, flexShrink: 1 },
+  dato: { fontSize: 14, color: colores.textoSecundario, flexShrink: 1 },
+  importe: { fontSize: 14, fontWeight: '700', color: colores.texto, ...tipo.numero },
+  mas: { color: colores.primario, fontWeight: '800', fontSize: 13, flexShrink: 0 },
+  quitarBtn: { paddingVertical: 4, paddingHorizontal: 8, borderRadius: radio.sm },
+  quitarBtnEncima: { backgroundColor: colores.peligroSuave },
+  quitar: { color: colores.peligro, fontWeight: '700', fontSize: 13 },
+  vacio: { color: colores.textoTenue, fontStyle: 'italic' },
+  resumen: {
+    backgroundColor: colores.tinta, borderRadius: radio.md, padding: espacio.lg, gap: 6, marginTop: espacio.xs,
+  },
+  datoResumen: { fontSize: 14, color: colores.textoInversoTenue },
+  importeResumen: { fontSize: 14, color: colores.textoInverso, fontWeight: '600', ...tipo.numero },
+  filaTotal: { borderTopWidth: 1, borderTopColor: colores.tintaBorde, paddingTop: espacio.sm, marginTop: 4 },
+  totalTxt: { fontSize: 16, fontWeight: '800', color: colores.textoInverso },
+  total: { fontSize: 22, fontWeight: '800', color: colores.acento, ...tipo.numero },
 });

@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, Switch, ActivityIndicator, StyleSheet,
+  View, Text, ScrollView, Switch, ActivityIndicator, StyleSheet,
 } from 'react-native';
 import { useAuth } from '../auth/AuthContext';
 import { listarClientes, crearCliente, actualizarCliente } from '../services/api/clientes';
+import { colores, espacio, radio, tipo } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Campo from '../components/Campo';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import EstadoVacio from '../components/EstadoVacio';
 
 const VACIO = { nombre: '', identificacion: '', email: '', telefono: '', direccion: '', activo: true };
 
@@ -86,36 +94,46 @@ export default function ClientesScreen() {
   if (form) {
     return (
       <ScrollView contentContainerStyle={estilos.contenido}>
-        <Text style={estilos.titulo}>{form.id ? 'Editar cliente' : 'Nuevo cliente'}</Text>
+        <CabeceraPantalla rotulo="Clientes" titulo={form.id ? 'Editar cliente' : 'Nuevo cliente'} />
 
-        {CAMPOS.map(([campo, etiqueta]) => (
-          <View key={campo} style={estilos.campo}>
-            <Text style={estilos.etiqueta}>{etiqueta}</Text>
-            <TextInput
-              style={estilos.input}
-              value={form[campo]}
-              onChangeText={(t) => setForm({ ...form, [campo]: t })}
-              autoCapitalize={campo === 'email' ? 'none' : 'sentences'}
-              keyboardType={campo === 'telefono' ? 'phone-pad' : campo === 'email' ? 'email-address' : 'default'}
+        <Tarjeta estilo={estilos.formulario}>
+          {CAMPOS.map(([campo, etiqueta]) => (
+            <View key={campo} style={estilos.campo}>
+              <Text style={estilos.etiqueta}>{etiqueta}</Text>
+              <Campo
+                value={form[campo]}
+                onChangeText={(t) => setForm({ ...form, [campo]: t })}
+                autoCapitalize={campo === 'email' ? 'none' : 'sentences'}
+                keyboardType={campo === 'telefono' ? 'phone-pad' : campo === 'email' ? 'email-address' : 'default'}
+              />
+            </View>
+          ))}
+
+          {form.id && (
+            <View style={[estilos.fila, estilos.interruptor]}>
+              <Text style={estilos.etiqueta}>Cliente activo</Text>
+              <Switch
+                value={form.activo}
+                onValueChange={(v) => setForm({ ...form, activo: v })}
+                trackColor={{ false: colores.bordeFuerte, true: colores.primario }}
+              />
+            </View>
+          )}
+
+          {error ? <Aviso tono="peligro">{error}</Aviso> : null}
+
+          <View style={estilos.botones}>
+            <Boton
+              titulo={guardando ? 'Guardando...' : 'Guardar'}
+              tamano="lg"
+              bloque
+              onPress={guardar}
+              disabled={guardando}
+              cargando={guardando}
             />
+            <Boton titulo="Cancelar" variante="secundario" tamano="lg" bloque onPress={() => setForm(null)} />
           </View>
-        ))}
-
-        {form.id && (
-          <View style={estilos.fila}>
-            <Text style={estilos.etiqueta}>Cliente activo</Text>
-            <Switch value={form.activo} onValueChange={(v) => setForm({ ...form, activo: v })} />
-          </View>
-        )}
-
-        {error ? <Text style={estilos.error}>{error}</Text> : null}
-
-        <Pressable style={estilos.botonPrimario} onPress={guardar} disabled={guardando}>
-          <Text style={estilos.botonTexto}>{guardando ? 'Guardando...' : 'Guardar'}</Text>
-        </Pressable>
-        <Pressable style={estilos.botonSecundario} onPress={() => setForm(null)}>
-          <Text style={estilos.botonSecundarioTexto}>Cancelar</Text>
-        </Pressable>
+        </Tarjeta>
       </ScrollView>
     );
   }
@@ -124,45 +142,52 @@ export default function ClientesScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={estilos.encabezado}>
-        <Text style={estilos.titulo}>Clientes</Text>
-        {puedeEditar && (
-          <Pressable style={estilos.botonNuevo} onPress={abrirNuevo}>
-            <Text style={estilos.botonTexto}>+ Nuevo</Text>
-          </Pressable>
-        )}
+        <CabeceraPantalla rotulo="Comercial" titulo="Clientes" subtitulo="Tu cartera de clientes">
+          {puedeEditar && (
+            <Boton titulo="+ Nuevo" onPress={abrirNuevo} />
+          )}
+        </CabeceraPantalla>
+
+        <Campo
+          placeholder="Buscar por nombre..."
+          value={buscar}
+          onChangeText={setBuscar}
+        />
+
+        {error ? <Aviso tono="peligro">{error}</Aviso> : null}
+        {cargando && <ActivityIndicator color={colores.primario} style={{ marginTop: 4 }} />}
       </View>
 
-      <TextInput
-        style={[estilos.input, { marginHorizontal: 16 }]}
-        placeholder="Buscar por nombre..."
-        value={buscar}
-        onChangeText={setBuscar}
-      />
-
-      {error ? <Text style={[estilos.error, { margin: 16 }]}>{error}</Text> : null}
-      {cargando && <ActivityIndicator style={{ margin: 16 }} />}
-
-      <ScrollView contentContainerStyle={estilos.contenido}>
+      <ScrollView contentContainerStyle={[estilos.contenido, estilos.rejilla]}>
         {!cargando && !error && clientes.length === 0 && (
-          <Text style={estilos.vacio}>No hay clientes para mostrar.</Text>
+          <View style={{ flexBasis: '100%' }}>
+            <EstadoVacio>No hay clientes para mostrar.</EstadoVacio>
+          </View>
         )}
 
         {clientes.map((c) => (
-          <Pressable
+          <Tarjeta
             key={c.id}
-            style={estilos.tarjeta}
+            estilo={[estilos.tarjeta, !c.activo && estilos.tarjetaInactiva]}
             onPress={() => puedeEditar && abrirEdicion(c)}
           >
             <View style={estilos.fila}>
-              <Text style={estilos.nombre}>{c.nombre}</Text>
-              <Text style={[estilos.estado, c.activo ? estilos.activo : estilos.inactivo]}>
+              <View style={estilos.filaIzq}>
+                <View style={[estilos.avatar, !c.activo && estilos.avatarInactivo]}>
+                  <Text style={estilos.avatarTexto}>{(c.nombre || '?')[0]}</Text>
+                </View>
+                <Text style={estilos.nombre}>{c.nombre}</Text>
+              </View>
+              <Insignia estado={c.activo ? 'activo' : 'inactivo'}>
                 {c.activo ? 'Activo' : 'Inactivo'}
-              </Text>
+              </Insignia>
             </View>
-            {c.identificacion ? <Text style={estilos.dato}>ID: {c.identificacion}</Text> : null}
-            {c.telefono ? <Text style={estilos.dato}>Tel: {c.telefono}</Text> : null}
-            {c.email ? <Text style={estilos.dato}>{c.email}</Text> : null}
-          </Pressable>
+            <View style={estilos.datos}>
+              {c.identificacion ? <Text style={estilos.dato}>ID: {c.identificacion}</Text> : null}
+              {c.telefono ? <Text style={estilos.dato}>Tel: {c.telefono}</Text> : null}
+              {c.email ? <Text style={estilos.dato}>{c.email}</Text> : null}
+            </View>
+          </Tarjeta>
         ))}
       </ScrollView>
     </View>
@@ -170,24 +195,28 @@ export default function ClientesScreen() {
 }
 
 const estilos = StyleSheet.create({
-  contenido: { padding: 16, gap: 12 },
-  encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 },
-  titulo: { fontSize: 20, fontWeight: 'bold', color: '#1e3a8a' },
-  campo: { gap: 4 },
-  etiqueta: { fontSize: 14, color: '#334155', fontWeight: '600' },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, padding: 12, fontSize: 16 },
-  fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 4 },
-  nombre: { fontSize: 16, fontWeight: 'bold', color: '#0f172a', flexShrink: 1 },
-  dato: { fontSize: 14, color: '#475569' },
-  estado: { fontSize: 12, fontWeight: 'bold', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, overflow: 'hidden' },
-  activo: { backgroundColor: '#dcfce7', color: '#166534' },
-  inactivo: { backgroundColor: '#fee2e2', color: '#991b1b' },
-  vacio: { textAlign: 'center', color: '#64748b', marginTop: 24 },
-  error: { color: '#b91c1c', fontSize: 14 },
-  botonNuevo: { backgroundColor: '#1e3a8a', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14 },
-  botonPrimario: { backgroundColor: '#1e3a8a', borderRadius: 8, padding: 14, alignItems: 'center' },
-  botonTexto: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
-  botonSecundario: { borderWidth: 1, borderColor: '#1e3a8a', borderRadius: 8, padding: 14, alignItems: 'center' },
-  botonSecundarioTexto: { color: '#1e3a8a', fontSize: 16, fontWeight: 'bold' },
+  contenido: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: espacio.xs },
+  encabezado: { paddingHorizontal: espacio.xl, paddingTop: espacio.xl, paddingBottom: espacio.sm, gap: espacio.md },
+  formulario: { gap: espacio.md, maxWidth: 640, width: '100%' },
+  campo: { gap: 6 },
+  etiqueta: tipo.etiqueta,
+  fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espacio.sm },
+  filaIzq: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, flexShrink: 1 },
+  interruptor: {
+    backgroundColor: colores.superficieAlterna, borderRadius: radio.sm, padding: espacio.md,
+    borderWidth: 1, borderColor: colores.borde,
+  },
+  botones: { gap: espacio.sm, marginTop: espacio.xs },
+  tarjeta: { flexGrow: 1, flexBasis: 300 },
+  tarjetaInactiva: { backgroundColor: colores.superficieAlterna },
+  avatar: {
+    width: 40, height: 40, borderRadius: 20, backgroundColor: colores.primarioSuave,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  avatarInactivo: { backgroundColor: colores.neutroSuave },
+  avatarTexto: { color: colores.primario, fontWeight: '800', fontSize: 16 },
+  nombre: { fontSize: 16, fontWeight: '700', color: colores.texto, flexShrink: 1 },
+  datos: { gap: 3, paddingLeft: 52 },
+  dato: { fontSize: 14, color: colores.textoSecundario },
 });

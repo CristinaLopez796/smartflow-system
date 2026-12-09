@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, ScrollView, Switch, ActivityIndicator, StyleSheet,
+  View, Text, ScrollView, Switch, ActivityIndicator, StyleSheet,
 } from 'react-native';
+import { colores, espacio, radio, tipo } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Campo from '../components/Campo';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import EstadoVacio from '../components/EstadoVacio';
 import { useAuth } from '../auth/AuthContext';
 import {
   listarInventario, registrarEntrada, ajustarInventario, definirMinimo,
@@ -87,104 +95,129 @@ export default function InventarioScreen() {
 
   return (
     <ScrollView contentContainerStyle={s.pantalla}>
-      <Text style={s.titulo}>Inventario</Text>
+      <CabeceraPantalla rotulo="Almacén" titulo="Inventario" subtitulo="Existencias y mínimos por producto" />
 
-      {!!aviso && <Text style={s.ok}>{aviso}</Text>}
+      {!!aviso && <Aviso tono="exito">{aviso}</Aviso>}
 
       {accion && (
-        <View style={s.tarjeta}>
+        <Tarjeta acento={colores.primario}>
           <Text style={s.subtitulo}>{ACCIONES[accion.tipo].titulo}</Text>
           <Text style={s.dato}>
             {accion.fila.productos?.nombre} ({accion.fila.productos?.sku}) · existencias {accion.fila.existencias} · mínimo {accion.fila.minimo}
           </Text>
-          <Text style={s.etiqueta}>{ACCIONES[accion.tipo].etiqueta}</Text>
-          <TextInput
-            style={s.input}
-            value={valor}
-            onChangeText={setValor}
-            keyboardType="numbers-and-punctuation"
-          />
-          {!!errorForm && <Text style={s.error}>{errorForm}</Text>}
-          <View style={s.fila}>
-            <Pressable style={[s.btn, guardando && s.btnOff]} onPress={guardar} disabled={guardando}>
-              <Text style={s.btnTxt}>{guardando ? 'Guardando...' : 'Guardar'}</Text>
-            </Pressable>
-            <Pressable style={s.btnGris} onPress={cerrar}>
-              <Text style={s.btnGrisTxt}>Cancelar</Text>
-            </Pressable>
+          <View style={s.campo}>
+            <Text style={s.etiqueta}>{ACCIONES[accion.tipo].etiqueta}</Text>
+            <Campo
+              style={s.campoNumero}
+              value={valor}
+              onChangeText={setValor}
+              keyboardType="numbers-and-punctuation"
+            />
           </View>
-        </View>
+          {!!errorForm && <Aviso tono="peligro">{errorForm}</Aviso>}
+          <View style={s.fila}>
+            <Boton
+              titulo={guardando ? 'Guardando...' : 'Guardar'}
+              onPress={guardar}
+              disabled={guardando}
+              cargando={guardando}
+            />
+            <Boton titulo="Cancelar" variante="secundario" onPress={cerrar} />
+          </View>
+        </Tarjeta>
       )}
 
-      <TextInput
-        style={s.input}
-        placeholder="Buscar por nombre o SKU"
-        value={buscar}
-        onChangeText={setBuscar}
-      />
-      <View style={s.fila}>
-        <Text style={s.etiqueta}>Solo productos bajo el mínimo</Text>
-        <Switch value={soloBajos} onValueChange={setSoloBajos} />
+      <View style={s.barraFiltros}>
+        <View style={{ flexGrow: 1, flexBasis: 240 }}>
+          <Campo
+            placeholder="Buscar por nombre o SKU"
+            value={buscar}
+            onChangeText={setBuscar}
+          />
+        </View>
+        <View style={[s.fila, s.interruptor]}>
+          <Text style={s.etiqueta}>Solo productos bajo el mínimo</Text>
+          <Switch
+            value={soloBajos}
+            onValueChange={setSoloBajos}
+            trackColor={{ false: colores.bordeFuerte, true: colores.advertencia }}
+          />
+        </View>
       </View>
 
-      {cargando && <ActivityIndicator style={{ marginVertical: 16 }} />}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      {cargando && <ActivityIndicator color={colores.primario} style={{ marginVertical: 16 }} />}
+      {!!error && <Aviso tono="peligro">{error}</Aviso>}
       {!cargando && !error && visibles.length === 0 && (
-        <Text style={s.vacio}>No hay productos que mostrar.</Text>
+        <EstadoVacio>No hay productos que mostrar.</EstadoVacio>
       )}
 
-      {visibles.map((f) => {
-        const agotado = f.existencias === 0;
-        const bajo = !agotado && f.existencias <= f.minimo;
-        return (
-          <View key={f.producto_id} style={[s.tarjeta, (agotado || bajo) && s.alerta]}>
-            <Text style={s.nombre}>{f.productos?.nombre}</Text>
-            <Text style={s.dato}>SKU: {f.productos?.sku}</Text>
-            <Text style={s.dato}>Existencias: {f.existencias}   ·   Mínimo: {f.minimo}</Text>
-            <View style={s.fila}>
-              {agotado && <Text style={[s.badge, s.rojo]}>AGOTADO</Text>}
-              {bajo && <Text style={[s.badge, s.naranja]}>BAJO EL MÍNIMO</Text>}
-            </View>
-            {puedeEditar && (
-              <View style={s.fila}>
-                <Pressable style={s.btn} onPress={() => abrir('entrada', f)}>
-                  <Text style={s.btnTxt}>Entrada</Text>
-                </Pressable>
-                <Pressable style={s.btnGris} onPress={() => abrir('ajuste', f)}>
-                  <Text style={s.btnGrisTxt}>Ajustar</Text>
-                </Pressable>
-                <Pressable style={s.btnGris} onPress={() => abrir('minimo', f)}>
-                  <Text style={s.btnGrisTxt}>Mínimo</Text>
-                </Pressable>
+      <View style={s.rejilla}>
+        {visibles.map((f) => {
+          const agotado = f.existencias === 0;
+          const bajo = !agotado && f.existencias <= f.minimo;
+          const tono = agotado ? colores.peligro : bajo ? colores.advertencia : colores.exito;
+          return (
+            <Tarjeta
+              key={f.producto_id}
+              acento={tono}
+              estilo={[s.tarjeta, agotado && s.tarjetaAgotada, bajo && s.tarjetaBaja]}
+            >
+              <View style={s.filaArriba}>
+                <View style={{ flexShrink: 1, gap: 4 }}>
+                  <Text style={s.nombre}>{f.productos?.nombre}</Text>
+                  <Text style={s.sku}>SKU: {f.productos?.sku}</Text>
+                </View>
+                <View style={s.cifra}>
+                  <Text style={[s.cifraNumero, { color: tono }]}>{f.existencias}</Text>
+                </View>
               </View>
-            )}
-          </View>
-        );
-      })}
+              <Text style={s.dato}>Existencias: {f.existencias}   ·   Mínimo: {f.minimo}</Text>
+              <View style={s.fila}>
+                {agotado && <Insignia tono="peligro">AGOTADO</Insignia>}
+                {bajo && <Insignia tono="advertencia">BAJO EL MÍNIMO</Insignia>}
+              </View>
+              {puedeEditar && (
+                <View style={s.fila}>
+                  <Boton titulo="Entrada" tamano="sm" onPress={() => abrir('entrada', f)} />
+                  <Boton titulo="Ajustar" variante="secundario" tamano="sm" onPress={() => abrir('ajuste', f)} />
+                  <Boton titulo="Mínimo" variante="secundario" tamano="sm" onPress={() => abrir('minimo', f)} />
+                </View>
+              )}
+            </Tarjeta>
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  pantalla: { padding: 16, gap: 10 },
-  titulo: { fontSize: 22, fontWeight: '700' },
-  subtitulo: { fontSize: 17, fontWeight: '600' },
-  tarjeta: { backgroundColor: '#fff', borderRadius: 10, padding: 14, gap: 6, borderWidth: 1, borderColor: '#e2e5ea' },
-  alerta: { borderColor: '#ef6c00', borderWidth: 2, backgroundColor: '#fff8f0' },
-  etiqueta: { fontSize: 13, color: '#444' },
-  input: { borderWidth: 1, borderColor: '#cfd4dc', borderRadius: 8, padding: 10, backgroundColor: '#fff' },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  nombre: { fontSize: 16, fontWeight: '600' },
-  dato: { fontSize: 14, color: '#333' },
-  badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden', color: '#fff' },
-  rojo: { backgroundColor: '#d32f2f' },
-  naranja: { backgroundColor: '#ef6c00' },
-  btn: { backgroundColor: '#1565c0', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
-  btnOff: { opacity: 0.6 },
-  btnTxt: { color: '#fff', fontWeight: '600' },
-  btnGris: { backgroundColor: '#eceff3', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
-  btnGrisTxt: { color: '#222', fontWeight: '600' },
-  error: { color: '#d32f2f' },
-  ok: { color: '#2e7d32', fontWeight: '600' },
-  vacio: { color: '#666', textAlign: 'center', marginTop: 12 },
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  subtitulo: tipo.subtitulo,
+  campo: { gap: 6 },
+  campoNumero: { maxWidth: 220 },
+  etiqueta: tipo.etiqueta,
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  barraFiltros: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md, alignItems: 'stretch' },
+  interruptor: {
+    justifyContent: 'space-between', backgroundColor: colores.superficie, borderRadius: radio.sm,
+    paddingVertical: 8, paddingHorizontal: espacio.md, borderWidth: 1.5, borderColor: colores.borde,
+    flexGrow: 1, flexBasis: 240,
+  },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
+  tarjeta: { flexGrow: 1, flexBasis: 300 },
+  tarjetaAgotada: { backgroundColor: '#FFF8F8' },
+  tarjetaBaja: { backgroundColor: '#FFFBF2' },
+  filaArriba: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: espacio.sm },
+  nombre: { fontSize: 16, fontWeight: '700', color: colores.texto },
+  sku: {
+    alignSelf: 'flex-start', fontSize: 12, fontWeight: '700', color: colores.neutroTexto, letterSpacing: 0.4,
+    backgroundColor: colores.neutroSuave, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden',
+  },
+  cifra: {
+    minWidth: 52, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radio.md,
+    backgroundColor: colores.superficieAlterna, borderWidth: 1, borderColor: colores.borde, alignItems: 'center',
+  },
+  cifraNumero: { fontSize: 22, fontWeight: '800', ...tipo.numero },
+  dato: { fontSize: 14, color: colores.textoSecundario },
 });

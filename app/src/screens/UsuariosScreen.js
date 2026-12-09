@@ -1,8 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import {
   listarUsuarios, crearUsuario, editarUsuario, cambiarEstadoUsuario,
 } from '../services/api/usuarios';
+import { colores, espacio, radio, tipo } from '../theme';
+import CabeceraPantalla from '../components/CabeceraPantalla';
+import Boton from '../components/Boton';
+import Tarjeta from '../components/Tarjeta';
+import Campo from '../components/Campo';
+import Insignia from '../components/Insignia';
+import Aviso from '../components/Aviso';
+import Chip from '../components/Chip';
+import EstadoVacio from '../components/EstadoVacio';
+
+// Color del avatar según el rol (solo visual)
+const COLOR_ROL = {
+  administrador: colores.tinta, vendedor: colores.primario, almacen: '#C2410C', facturacion: colores.morado,
+};
 
 const ROLES = ['administrador', 'vendedor', 'almacen', 'facturacion'];
 const VACIO = { nombre_completo: '', email: '', password: '', rol: 'vendedor' };
@@ -80,81 +94,109 @@ export default function UsuariosScreen() {
     }
   };
 
-  const boton = (texto, onPress, color = '#2563eb') => (
-    <TouchableOpacity onPress={onPress} style={{ backgroundColor: color, padding: 10, borderRadius: 6, marginRight: 8, marginTop: 6 }}>
-      <Text style={{ color: '#fff', fontWeight: '600' }}>{texto}</Text>
-    </TouchableOpacity>
+  // Ayudante visual: el tercer argumento es solo el estilo del botón
+  const boton = (texto, onPress, variante = 'primario') => (
+    <Boton titulo={texto} onPress={onPress} variante={variante} tamano="sm" />
   );
 
-  const campo = { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, padding: 10, marginTop: 8, backgroundColor: '#fff' };
+  const iniciales = (nombre) => String(nombre || '?')
+    .split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
   return (
-    <ScrollView style={{ flex: 1, padding: 16 }}>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>Usuarios</Text>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={s.pantalla}>
+      <CabeceraPantalla rotulo="Administración" titulo="Usuarios" subtitulo="Cuentas del equipo y sus roles" />
 
-      {error ? <Text style={{ color: '#b91c1c', marginTop: 8 }}>{error}</Text> : null}
+      {error ? <Aviso tono="peligro">{error}</Aviso> : null}
 
       {form ? (
-        <View style={{ marginTop: 12, padding: 12, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8 }}>
-          <Text style={{ fontWeight: '700' }}>{editandoId ? 'Editar usuario' : 'Nuevo usuario'}</Text>
-          <TextInput style={campo} placeholder="Nombre completo" value={form.nombre_completo}
+        <Tarjeta acento={colores.primario} estilo={s.formulario}>
+          <Text style={s.subtitulo}>{editandoId ? 'Editar usuario' : 'Nuevo usuario'}</Text>
+          <Campo placeholder="Nombre completo" value={form.nombre_completo}
             onChangeText={(v) => setForm({ ...form, nombre_completo: v })} />
           {!editandoId && (
             <>
-              <TextInput style={campo} placeholder="Correo" autoCapitalize="none" keyboardType="email-address"
+              <Campo placeholder="Correo" autoCapitalize="none" keyboardType="email-address"
                 value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} />
-              <TextInput style={campo} placeholder="Contraseña (mínimo 8)" secureTextEntry
+              <Campo placeholder="Contraseña (mínimo 8)" secureTextEntry
                 value={form.password} onChangeText={(v) => setForm({ ...form, password: v })} />
             </>
           )}
-          <Text style={{ marginTop: 10, fontWeight: '600' }}>Rol</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Text style={s.etiqueta}>Rol</Text>
+          <View style={s.fila}>
             {ROLES.map((r) => (
-              <TouchableOpacity key={r} onPress={() => setForm({ ...form, rol: r })}
-                style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, marginRight: 8, marginTop: 6,
-                  backgroundColor: form.rol === r ? '#2563eb' : '#e2e8f0' }}>
-                <Text style={{ color: form.rol === r ? '#fff' : '#0f172a' }}>{r}</Text>
-              </TouchableOpacity>
+              <Chip key={r} texto={r} capitalizar={false} activo={form.rol === r} onPress={() => setForm({ ...form, rol: r })} />
             ))}
           </View>
-          <View style={{ flexDirection: 'row' }}>
-            {boton(guardando ? 'Guardando…' : 'Guardar', guardar)}
-            {boton('Cancelar', () => setForm(null), '#64748b')}
+          <View style={[s.fila, { marginTop: espacio.xs }]}>
+            <Boton titulo={guardando ? 'Guardando…' : 'Guardar'} onPress={guardar} cargando={guardando} />
+            <Boton titulo="Cancelar" variante="secundario" onPress={() => setForm(null)} />
           </View>
-        </View>
+        </Tarjeta>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-          <TextInput style={[campo, { flex: 1, marginTop: 0 }]} placeholder="Buscar por nombre o correo"
-            value={buscar} onChangeText={setBuscar} />
-          {boton('+ Nuevo usuario', abrirNuevo)}
+        <View style={s.barra}>
+          <View style={{ flexGrow: 1, flexBasis: 220 }}>
+            <Campo placeholder="Buscar por nombre o correo"
+              value={buscar} onChangeText={setBuscar} />
+          </View>
+          <Boton titulo="+ Nuevo usuario" onPress={abrirNuevo} />
         </View>
       )}
 
-      {cargando ? <ActivityIndicator style={{ marginTop: 16 }} /> : null}
+      {cargando ? <ActivityIndicator color={colores.primario} style={{ marginTop: 16 }} /> : null}
 
-      {usuarios.map((u) => (
-        <View key={u.id} style={{ marginTop: 10, padding: 12, borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 8,
-          opacity: u.activo ? 1 : 0.6 }}>
-          <Text style={{ fontWeight: '700' }}>{u.nombre_completo}</Text>
-          <Text>{u.email}</Text>
-          <Text>
-            Rol: {u.rol} · <Text style={{ color: u.activo ? '#15803d' : '#b91c1c' }}>{u.activo ? 'Activo' : 'Inactivo'}</Text>
-          </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-            {boton('Editar', () => abrirEditar(u), '#475569')}
-            {confirmarId === u.id ? (
-              <>
-                {boton(u.activo ? '¿Sí, desactivar?' : '¿Sí, activar?', () => cambiarEstado(u), '#b91c1c')}
-                {boton('No', () => setConfirmarId(null), '#64748b')}
-              </>
-            ) : (
-              boton(u.activo ? 'Desactivar' : 'Activar', () => setConfirmarId(u.id), u.activo ? '#dc2626' : '#16a34a')
-            )}
-          </View>
-        </View>
-      ))}
+      <View style={s.rejilla}>
+        {usuarios.map((u) => (
+          <Tarjeta key={u.id} estilo={[s.tarjeta, !u.activo && s.inactivo]}>
+            <View style={s.filaArriba}>
+              <View style={[s.avatar, { backgroundColor: u.activo ? (COLOR_ROL[u.rol] || colores.neutro) : colores.neutro }]}>
+                <Text style={s.avatarTexto}>{iniciales(u.nombre_completo)}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={s.nombre}>{u.nombre_completo}</Text>
+                <Text style={s.dato}>{u.email}</Text>
+              </View>
+            </View>
+            <View style={s.fila}>
+              <Text style={s.rol}>Rol: {u.rol}</Text>
+              <Insignia estado={u.activo ? 'activo' : 'inactivo'}>{u.activo ? 'Activo' : 'Inactivo'}</Insignia>
+            </View>
+            <View style={s.fila}>
+              {boton('Editar', () => abrirEditar(u), 'secundario')}
+              {confirmarId === u.id ? (
+                <>
+                  {boton(u.activo ? '¿Sí, desactivar?' : '¿Sí, activar?', () => cambiarEstado(u), u.activo ? 'peligro' : 'exito')}
+                  {boton('No', () => setConfirmarId(null), 'secundario')}
+                </>
+              ) : (
+                boton(u.activo ? 'Desactivar' : 'Activar', () => setConfirmarId(u.id), u.activo ? 'peligroSuave' : 'exito')
+              )}
+            </View>
+          </Tarjeta>
+        ))}
+      </View>
 
-      {!cargando && usuarios.length === 0 ? <Text style={{ marginTop: 16 }}>No hay usuarios.</Text> : null}
+      {!cargando && usuarios.length === 0 ? <EstadoVacio>No hay usuarios.</EstadoVacio> : null}
     </ScrollView>
   );
 }
+
+const s = StyleSheet.create({
+  pantalla: { padding: espacio.xl, paddingBottom: 40, gap: espacio.md },
+  subtitulo: tipo.subtitulo,
+  etiqueta: { ...tipo.etiqueta, marginTop: espacio.xs },
+  formulario: { gap: espacio.md, maxWidth: 640, width: '100%' },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espacio.sm, flexWrap: 'wrap' },
+  barra: { flexDirection: 'row', alignItems: 'center', gap: espacio.md, flexWrap: 'wrap' },
+  rejilla: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio.md },
+  tarjeta: { flexGrow: 1, flexBasis: 300, gap: espacio.md },
+  inactivo: { opacity: 0.7, backgroundColor: colores.superficieAlterna },
+  filaArriba: { flexDirection: 'row', alignItems: 'center', gap: espacio.md },
+  avatar: { width: 44, height: 44, borderRadius: radio.md, alignItems: 'center', justifyContent: 'center' },
+  avatarTexto: { color: colores.textoInverso, fontWeight: '800', fontSize: 15 },
+  nombre: { fontSize: 16, fontWeight: '700', color: colores.texto },
+  dato: { fontSize: 14, color: colores.textoSecundario },
+  rol: {
+    fontSize: 12, fontWeight: '700', color: colores.neutroTexto,
+    backgroundColor: colores.neutroSuave, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radio.pill, overflow: 'hidden',
+  },
+});
